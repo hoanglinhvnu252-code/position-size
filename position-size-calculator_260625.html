@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Trading Calc">
+<meta name="theme-color" content="#f0f2f5">
+<title>Trading Calculator</title>
+<style>
+:root{
+  --bg:#f0f2f5;--white:#fff;--border:#e0e3e8;--border2:#d0d4da;
+  --text:#1a1d23;--text2:#6b7280;--text3:#9ca3af;
+  --accent:#22c55e;--accent-dark:#16a34a;
+  --red:#ef4444;--red-light:#fee2e2;
+  --amber:#f59e0b;--amber-light:#fef3c7;
+  --input-bg:#f8f9fb;
+  --radius:12px;--radius-sm:8px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;
+  font-size:15px;line-height:1.5}
+
+.nav{position:sticky;top:0;z-index:20;background:var(--white);border-bottom:1px solid var(--border);display:flex;padding-top:var(--safe-top)}
+.ntab{flex:1;padding:13px 4px 11px;border:none;background:transparent;color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;transition:.15s;line-height:1.3;text-align:center}
+.ntab.active{color:var(--accent-dark);border-bottom-color:var(--accent)}
+.ntab-icon{font-size:18px;display:block;margin-bottom:2px}
+
+.page{display:none;padding:16px 16px calc(var(--safe-bot)+90px)}
+.page.show{display:block}
+
+.card{background:var(--white);border-radius:var(--radius);padding:20px 16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:12px}
+.card-title{font-size:17px;font-weight:800;letter-spacing:-.2px;text-align:center;text-transform:uppercase;color:var(--text);margin-bottom:18px;line-height:1.3}
+
+/* Rate bar */
+.rate-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--input-bg);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:8px 12px;margin-bottom:14px;
+}
+.rate-bar-left{display:flex;align-items:center;gap:8px}
+.rate-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.rate-info{font-size:12px;color:var(--text2)}
+.rate-info strong{color:var(--text);font-size:13px}
+.rate-refresh{border:none;background:transparent;color:var(--accent-dark);font-size:12px;font-weight:600;cursor:pointer;padding:4px 8px;border-radius:6px}
+.rate-refresh:active{background:var(--border)}
+.rate-error{color:var(--red);font-size:11px}
+
+.field{margin-bottom:14px}
+.field:last-of-type{margin-bottom:0}
+.field label{display:block;font-size:13px;font-weight:500;color:var(--text2);margin-bottom:6px}
+.row2{display:flex;gap:10px}
+.row2 .field{flex:1;min-width:0;margin-bottom:0}
+.sel-wrap{position:relative}
+.sel-wrap select{width:100%;height:46px;background:var(--input-bg);border:1.5px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:15px;font-weight:500;padding:0 36px 0 12px;-webkit-appearance:none;appearance:none;outline:none;transition:.15s}
+.sel-wrap select:focus{border-color:var(--accent)}
+.sel-wrap::after{content:'';position:absolute;right:13px;top:50%;transform:translateY(-50%);width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid var(--text2);pointer-events:none}
+input[type=number]{width:100%;height:46px;background:var(--input-bg);border:1.5px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:15px;font-weight:500;padding:0 12px;outline:none;transition:.15s;-webkit-appearance:none}
+input[type=number]:focus{border-color:var(--accent);background:#fff}
+input::placeholder{color:var(--text3);font-weight:400}
+
+.risk-wrap{position:relative}
+.risk-wrap input{padding-right:78px}
+.risk-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;background:#e5e7eb;border-radius:20px;padding:3px;gap:0}
+.rtab{padding:4px 9px;border-radius:16px;font-size:12px;font-weight:600;border:none;background:transparent;color:var(--text2);cursor:pointer;transition:.15s;line-height:1}
+.rtab.active{background:var(--text);color:#fff}
+
+.sl-toggle{display:flex;background:#f3f4f6;border-radius:20px;padding:3px;margin-bottom:12px;width:fit-content;gap:2px}
+.sltab{padding:5px 13px;border-radius:16px;font-size:12px;font-weight:600;border:none;background:transparent;color:var(--text2);cursor:pointer;transition:.15s}
+.sltab.active{background:var(--text);color:#fff}
+.panel{display:none}.panel.show{display:block}
+.sub-label{font-size:12px;color:var(--text2);margin-top:4px;padding:0 2px}
+
+.sym-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;margin-top:8px}
+.sym-scroll::-webkit-scrollbar{display:none}
+.sym-chip{flex:0 0 auto;padding:5px 12px;border:1.5px solid var(--border);border-radius:20px;background:var(--input-bg);color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.sym-chip:active{background:var(--border)}
+
+.calc-wrap{position:fixed;bottom:0;left:0;right:0;padding:12px 16px calc(var(--safe-bot)+12px);background:linear-gradient(to top,#f0f2f5 75%,transparent)}
+.calc-btn{width:100%;height:52px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius);font-size:16px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;cursor:pointer;transition:.12s}
+.calc-btn:active{transform:scale(.98);background:var(--accent-dark)}
+
+/* pip value badge */
+.pip-badge{display:inline-flex;align-items:center;gap:5px;background:var(--input-bg);border:1px solid var(--border);border-radius:20px;padding:4px 10px;font-size:12px;color:var(--text2);margin-bottom:10px}
+.pip-badge strong{color:var(--text);font-size:13px}
+.pip-badge .live-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+
+.lot-display{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.lot-box{font-size:28px;font-weight:800;background:var(--input-bg);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:6px 20px;letter-spacing:-1px}
+.lot-unit{font-size:16px;font-weight:700;color:var(--text)}
+.copy-btn{width:38px;height:38px;border-radius:var(--radius-sm);background:var(--input-bg);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:var(--text2)}
+.copy-btn:active{background:var(--border)}
+.divider{height:1px;background:var(--border);margin:12px 0}
+
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rc{background:var(--input-bg);border-radius:var(--radius-sm);padding:10px 12px}
+.rc-lbl{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.rc-val{font-size:14px;font-weight:700;color:var(--text)}
+.rc.danger .rc-val{color:var(--red)}
+.rc.success .rc-val{color:var(--accent-dark)}
+.rc.amber .rc-val{color:var(--amber)}
+
+.res-cols{display:flex;justify-content:center;gap:32px;margin-bottom:4px}
+.res-col{text-align:center}
+.res-col-label{font-size:13px;font-weight:500;color:var(--text2);margin-bottom:4px}
+.res-col-value{font-size:26px;font-weight:800;color:var(--text);letter-spacing:-1px}
+
+.tbl-wrap{overflow-x:auto;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{padding:9px 10px;text-align:center;font-size:12px;font-weight:600;color:var(--text2);border-bottom:1px solid var(--border);background:var(--bg)}
+td{padding:9px 10px;text-align:center;border-bottom:1px solid var(--border);color:var(--text)}
+td:first-child{color:var(--text2);font-weight:600}
+tbody tr:nth-child(odd){background:var(--white)}
+tbody tr:nth-child(even){background:var(--input-bg)}
+.td-loss{color:var(--red);font-weight:600}
+.td-gain{color:var(--accent-dark);font-weight:600}
+
+.warns{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.warn{display:flex;align-items:flex-start;gap:7px;padding:9px 11px;border-radius:var(--radius-sm);font-size:12px;line-height:1.5}
+.warn.red{background:var(--red-light);color:#b91c1c}
+.warn.amber{background:var(--amber-light);color:#92400e}
+
+.toast{position:fixed;bottom:calc(var(--safe-bot)+80px);left:50%;transform:translateX(-50%) translateY(6px);background:#1a1d23;color:#fff;border-radius:20px;padding:8px 18px;font-size:13px;font-weight:500;white-space:nowrap;opacity:0;transition:.2s;pointer-events:none;z-index:99}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <button class="ntab active" onclick="switchTab('lot',this)"><span class="ntab-icon">📐</span>Khối lượng</button>
+  <button class="ntab" onclick="switchTab('dd',this)"><span class="ntab-icon">📉</span>Sụt giảm vốn</button>
+  <button class="ntab" onclick="switchTab('ci',this)"><span class="ntab-icon">📈</span>Lãi kép</button>
+</div>
+
+<!-- TAB 1: LOT SIZE -->
+<div class="page show" id="tab-lot">
+
+  <!-- Live rate bar -->
+  <div class="rate-bar" id="rateBar">
+    <div class="rate-bar-left">
+      <div class="rate-dot" id="rateDot" style="background:var(--text3)"></div>
+      <div class="rate-info" id="rateInfo">Đang tải tỷ giá thời gian thực...</div>
+    </div>
+    <button class="rate-refresh" onclick="fetchRates()">↻ Làm mới</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Công cụ tính khối lượng vào lệnh</div>
+
+    <div class="row2" style="margin-bottom:14px">
+      <div class="field" style="margin:0">
+        <label>Mã giao dịch</label>
+        <div class="sel-wrap">
+          <select id="symbol" onchange="onSymbolChange()">
+            <optgroup label="Vàng / Kim loại">
+              <option value="XAUUSD">XAU/USD</option>
+              <option value="XAGUSD">XAG/USD</option>
+            </optgroup>
+            <optgroup label="Forex Major">
+              <option value="EURUSD">EUR/USD</option>
+              <option value="GBPUSD">GBP/USD</option>
+              <option value="USDJPY">USD/JPY</option>
+              <option value="USDCHF">USD/CHF</option>
+              <option value="AUDUSD">AUD/USD</option>
+              <option value="USDCAD">USD/CAD</option>
+              <option value="NZDUSD">NZD/USD</option>
+            </optgroup>
+            <optgroup label="Forex Cross">
+              <option value="EURJPY">EUR/JPY</option>
+              <option value="GBPJPY">GBP/JPY</option>
+              <option value="EURGBP">EUR/GBP</option>
+            </optgroup>
+            <optgroup label="Index">
+              <option value="US30">US30 (Dow Jones)</option>
+              <option value="US500">US500 (S&amp;P500)</option>
+              <option value="NAS100">NAS100 (Nasdaq)</option>
+              <option value="VN30">VN30</option>
+            </optgroup>
+            <optgroup label="Crypto">
+              <option value="BTCUSD">BTC/USD</option>
+              <option value="ETHUSD">ETH/USD</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin:0;flex:0 0 90px">
+        <label>Tiền tệ</label>
+        <div class="sel-wrap">
+          <select id="currency"><option>USD</option><option>EUR</option><option>VND</option></select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pip value live badge -->
+    <div class="pip-badge" id="pipBadge">
+      <span class="live-dot"></span>
+      Pip value: <strong id="pipBadgeVal">đang tính...</strong> / lot
+    </div>
+
+    <div class="row2" style="margin-bottom:14px">
+      <div class="field" style="margin:0">
+        <label>Giá trị tài khoản</label>
+        <input type="number" id="balance" placeholder="Nhập tiền vốn" inputmode="decimal">
+      </div>
+      <div class="field" style="margin:0">
+        <label>Rủi ro</label>
+        <div class="risk-wrap">
+          <input type="number" id="riskVal" placeholder="Nhập % rủi ro" inputmode="decimal">
+          <div class="risk-toggle">
+            <button class="rtab active" id="rtPct" onclick="setRiskMode('pct')">%</button>
+            <button class="rtab" id="rtUsd" onclick="setRiskMode('usd')">USD</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:0">
+      <label>Khoảng cách Stoploss</label>
+      <div class="sl-toggle">
+        <button class="sltab active" onclick="switchSL('price',this)">Theo giá</button>
+        <button class="sltab" onclick="switchSL('pip',this)">Theo Pip</button>
+        <button class="sltab" onclick="switchSL('atr',this)">ATR</button>
+      </div>
+
+      <div class="panel show" id="panel-price">
+        <div class="row2">
+          <div class="field" style="margin:0">
+            <input type="number" id="entryPrice" placeholder="Nhập số" inputmode="decimal" step="any">
+            <div class="sub-label">Giá vào lệnh</div>
+          </div>
+          <div class="field" style="margin:0">
+            <input type="number" id="slPrice" placeholder="Nhập số" inputmode="decimal" step="any">
+            <div class="sub-label">Giá dừng lỗ</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-pip">
+        <div class="row2">
+          <div class="field" style="margin:0">
+            <input type="number" id="slPips" placeholder="Nhập số pip" inputmode="decimal" step="0.1">
+            <div class="sub-label" id="pipUnitLabel">Số pip SL</div>
+          </div>
+          <div class="field" style="margin:0">
+            <div class="sel-wrap">
+              <select id="direction"><option value="buy">BUY ↑</option><option value="sell">SELL ↓</option></select>
+            </div>
+            <div class="sub-label">Hướng lệnh</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-atr">
+        <div class="row2">
+          <div class="field" style="margin:0">
+            <input type="number" id="atrVal" placeholder="ATR value" inputmode="decimal" step="any">
+            <div class="sub-label">Giá trị ATR</div>
+          </div>
+          <div class="field" style="margin:0">
+            <input type="number" id="atrMult" value="1.5" inputmode="decimal" step="0.1">
+            <div class="sub-label">× Hệ số nhân</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sym-scroll">
+      <span style="font-size:12px;color:var(--text3);line-height:28px;white-space:nowrap">Nhanh:</span>
+      <button class="sym-chip" onclick="quickSym('XAUUSD')">XAU/USD</button>
+      <button class="sym-chip" onclick="quickSym('EURUSD')">EUR/USD</button>
+      <button class="sym-chip" onclick="quickSym('EURJPY')">EUR/JPY</button>
+      <button class="sym-chip" onclick="quickSym('USDJPY')">USD/JPY</button>
+      <button class="sym-chip" onclick="quickSym('GBPUSD')">GBP/USD</button>
+      <button class="sym-chip" onclick="quickSym('BTCUSD')">BTC/USD</button>
+    </div>
+  </div>
+
+  <div class="card" id="lotResult" style="display:none">
+    <div class="lot-display">
+      <div>
+        <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:4px">KẾT QUẢ</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="lot-box" id="resLot">0.00</div>
+          <button class="copy-btn" onclick="copyLot()">📋</button>
+          <div class="lot-unit">LOT</div>
+        </div>
+      </div>
+      <div style="text-align:right;font-size:12px;color:var(--text2)">
+        <div id="resLotMini">—</div>
+      </div>
+    </div>
+    <div class="divider" style="margin-top:0"></div>
+    <div class="res-grid">
+      <div class="rc danger"><div class="rc-lbl">Rủi ro · Risk</div><div class="rc-val" id="resRisk">—</div></div>
+      <div class="rc amber"><div class="rc-lbl">Ký quỹ · Margin</div><div class="rc-val" id="resMargin">—</div></div>
+      <div class="rc"><div class="rc-lbl">Giá trị · Notional</div><div class="rc-val" id="resNotional">—</div></div>
+      <div class="rc success"><div class="rc-lbl">Pip value live</div><div class="rc-val" id="resPipVal">—</div></div>
+    </div>
+    <div class="warns" id="lotWarns"></div>
+  </div>
+</div>
+
+<!-- TAB 2: DRAWDOWN -->
+<div class="page" id="tab-dd">
+  <div class="card">
+    <div class="card-title">Tính sụt giảm vốn</div>
+    <div class="field"><label>Số dư ban đầu</label><input type="number" id="ddBalance" value="4100" inputmode="decimal"></div>
+    <div class="field"><label>Số lệnh thua liên tục</label><input type="number" id="ddLosses" value="10" inputmode="numeric" min="1" max="200"></div>
+    <div class="field" style="margin-bottom:0"><label>Rủi ro trên mỗi giao dịch (%)</label><input type="number" id="ddRisk" value="1.5" step="0.1" inputmode="decimal"></div>
+  </div>
+  <div class="card" id="ddResult" style="display:none">
+    <div class="res-cols" style="margin-bottom:4px">
+      <div class="res-col"><div class="res-col-label">Số dư còn lại</div><div class="res-col-value" id="ddFinalBal" style="color:var(--red)">—</div></div>
+      <div class="res-col"><div class="res-col-label">Mức sụt giảm (DrawDown)</div><div class="res-col-value" id="ddPct" style="color:var(--amber)">—</div></div>
+    </div>
+    <div class="divider"></div>
+    <div class="tbl-wrap">
+      <table><thead><tr><th>Lần</th><th>Số dư ban đầu</th><th>Tổng số tiền lỗ</th><th>Số dư cuối kỳ</th></tr></thead>
+      <tbody id="ddTbody"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: COMPOUND -->
+<div class="page" id="tab-ci">
+  <div class="card">
+    <div class="card-title">Công cụ tính lãi kép</div>
+    <div class="field"><label>Số dư ban đầu</label><input type="number" id="ciBalance" value="4100" inputmode="decimal"></div>
+    <div class="field"><label>Số chu kỳ</label><input type="number" id="ciCycles" value="60" inputmode="numeric" min="1" max="1000"></div>
+    <div class="field" style="margin-bottom:0"><label>Lợi nhuận (%)</label><input type="number" id="ciRate" value="3" step="0.1" inputmode="decimal"></div>
+  </div>
+  <div class="card" id="ciResult" style="display:none">
+    <div class="res-cols" style="margin-bottom:4px">
+      <div class="res-col"><div class="res-col-label">Số dư cuối kỳ</div><div class="res-col-value" id="ciFinalBal" style="color:var(--accent-dark)">—</div></div>
+      <div class="res-col"><div class="res-col-label">Tổng lãi</div><div class="res-col-value" id="ciTotalPct" style="color:var(--accent-dark)">—</div></div>
+    </div>
+    <div class="divider"></div>
+    <div class="tbl-wrap">
+      <table><thead><tr><th>Lần</th><th>Số dư ban đầu</th><th>Tổng lãi suất</th><th>Số dư cuối kỳ</th></tr></thead>
+      <tbody id="ciTbody"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<div class="calc-wrap"><button class="calc-btn" onclick="doCalc()">TÍNH</button></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Static specs (pip size, contract size, leverage)
+// pipValue sẽ được tính động từ tỷ giá thời gian thực
+const SPECS = {
+  XAUUSD: {contractSize:100,   pipSize:0.01,   leverage:100, quoteUSD:true,  jpyCross:false, pip:'USD'},
+  XAGUSD: {contractSize:5000,  pipSize:0.001,  leverage:100, quoteUSD:true,  jpyCross:false, pip:'USD'},
+  EURUSD: {contractSize:100000,pipSize:0.0001, leverage:100, quoteUSD:true,  jpyCross:false, pip:'pip'},
+  GBPUSD: {contractSize:100000,pipSize:0.0001, leverage:100, quoteUSD:true,  jpyCross:false, pip:'pip'},
+  AUDUSD: {contractSize:100000,pipSize:0.0001, leverage:100, quoteUSD:true,  jpyCross:false, pip:'pip'},
+  NZDUSD: {contractSize:100000,pipSize:0.0001, leverage:100, quoteUSD:true,  jpyCross:false, pip:'pip'},
+  USDJPY: {contractSize:100000,pipSize:0.01,   leverage:100, quoteUSD:false, jpyCross:false, pip:'pip', staticPV:null},
+  USDCHF: {contractSize:100000,pipSize:0.0001, leverage:100, quoteUSD:false, jpyCross:false, pip:'pip', staticPV:null},
+  USDCAD: {contractSize:100000,pipSize:0.0001, leverage:100, quoteUSD:false, jpyCross:false, pip:'pip', staticPV:null},
+  EURJPY: {contractSize:100000,pipSize:0.01,   leverage:100, quoteUSD:false, jpyCross:true,  pip:'pip', staticPV:null},
+  GBPJPY: {contractSize:100000,pipSize:0.01,   leverage:100, quoteUSD:false, jpyCross:true,  pip:'pip', staticPV:null},
+  EURGBP: {contractSize:100000,pipSize:0.0001, leverage:100, quoteUSD:false, jpyCross:false, pip:'pip', staticPV:null},
+  US30:   {contractSize:1,     pipSize:1,      leverage:20,  quoteUSD:true,  jpyCross:false, pip:'pt'},
+  US500:  {contractSize:1,     pipSize:0.1,    leverage:20,  quoteUSD:true,  jpyCross:false, pip:'pt'},
+  NAS100: {contractSize:1,     pipSize:0.1,    leverage:20,  quoteUSD:true,  jpyCross:false, pip:'pt'},
+  VN30:   {contractSize:1,     pipSize:0.1,    leverage:10,  quoteUSD:true,  jpyCross:false, pip:'pt'},
+  BTCUSD: {contractSize:1,     pipSize:1,      leverage:10,  quoteUSD:true,  jpyCross:false, pip:'USD'},
+  ETHUSD: {contractSize:1,     pipSize:0.01,   leverage:10,  quoteUSD:true,  jpyCross:false, pip:'USD'},
+};
+
+// Live rates cache
+let liveRates = {};
+let ratesLoaded = false;
+let riskMode = 'pct', slMode = 'price', currentTab = 'lot';
+
+// ── Fetch live rates from live-rates.com (no API key needed)
+async function fetchRates() {
+  const info = document.getElementById('rateInfo');
+  const dot  = document.getElementById('rateDot');
+  info.innerHTML = 'Đang tải tỷ giá...';
+  dot.style.background = 'var(--amber)';
+  try {
+    // open.er-api.com: CORS đầy đủ, cập nhật mỗi giờ, không cần key
+    const res = await fetch('https://open.er-api.com/v6/latest/USD', {cache:'no-cache'});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    if (json.result !== 'success') throw new Error('API error');
+    const r = json.rates;
+
+    // Tính tất cả cặp từ base USD
+    liveRates = {
+      USDJPY: r['JPY'],
+      USDCHF: r['CHF'],
+      USDCAD: r['CAD'],
+      EURUSD: 1 / r['EUR'],
+      GBPUSD: 1 / r['GBP'],
+      AUDUSD: 1 / r['AUD'],
+      NZDUSD: 1 / r['NZD'],
+      EURJPY: (1/r['EUR']) * r['JPY'],
+      GBPJPY: (1/r['GBP']) * r['JPY'],
+      EURGBP: r['GBP'] / r['EUR'],
+    };
+
+    if (!liveRates.USDJPY) throw new Error('Thiếu dữ liệu');
+
+    ratesLoaded = true;
+    dot.style.background = 'var(--accent)';
+    const ts = new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+    info.innerHTML = `<strong>Cập nhật ${ts}</strong>`
+      + ` · USD/JPY: ${liveRates.USDJPY.toFixed(2)}`
+      + ` · EUR/JPY: ${liveRates.EURJPY.toFixed(2)}`
+      + ` · GBP/USD: ${liveRates.GBPUSD.toFixed(4)}`;
+    onSymbolChange();
+  } catch(e) {
+    ratesLoaded = false;
+    dot.style.background = 'var(--red)';
+    info.innerHTML = '<span class="rate-error">⚠ Không tải được tỷ giá. Kiểm tra kết nối mạng và nhấn Làm mới.</span>';
+  }
+}
+
+// ── Calculate live pip value per lot in USD
+function getLivePipValue(sym) {
+  const sp = SPECS[sym];
+  if (!sp) return 10;
+  // For pairs where USD is quote (EUR/USD, GBP/USD, XAU/USD...): pipValue = pipSize * contractSize
+  if (sp.quoteUSD) return sp.pipSize * sp.contractSize;
+  // For pairs where USD is base (USD/JPY, USD/CHF, USD/CAD): pipValue = (pipSize * contractSize) / rate
+  if (sym === 'USDJPY') {
+    const rate = liveRates['USDJPY'] || 155;
+    return (sp.pipSize * sp.contractSize) / rate;
+  }
+  if (sym === 'USDCHF') {
+    const rate = liveRates['USDCHF'] || 0.91;
+    return (sp.pipSize * sp.contractSize) / rate;
+  }
+  if (sym === 'USDCAD') {
+    const rate = liveRates['USDCAD'] || 1.36;
+    return (sp.pipSize * sp.contractSize) / rate;
+  }
+  // JPY cross pairs (EUR/JPY, GBP/JPY): pipValue = (pipSize * contractSize) / USDJPY
+  if (sp.jpyCross) {
+    const usdjpy = liveRates['USDJPY'] || 155;
+    return (sp.pipSize * sp.contractSize) / usdjpy;
+  }
+  // EUR/GBP: pipValue = pipSize * contractSize * GBP/USD
+  if (sym === 'EURGBP') {
+    const gbpusd = liveRates['GBPUSD'] || 1.27;
+    return sp.pipSize * sp.contractSize * gbpusd;
+  }
+  return sp.pipSize * sp.contractSize;
+}
+
+function onSymbolChange() {
+  const sym = document.getElementById('symbol').value;
+  const sp = SPECS[sym] || {};
+  document.getElementById('pipUnitLabel').textContent = 'Số ' + (sp.pip||'pip') + ' SL';
+  const pv = getLivePipValue(sym);
+  document.getElementById('pipBadgeVal').textContent = '$' + pv.toFixed(4) + ' USD';
+}
+
+function quickSym(sym) {
+  document.getElementById('symbol').value = sym;
+  onSymbolChange();
+  showToast('✓ Đã chọn ' + sym);
+}
+
+function setRiskMode(m) {
+  riskMode = m;
+  document.getElementById('rtPct').classList.toggle('active', m==='pct');
+  document.getElementById('rtUsd').classList.toggle('active', m==='usd');
+  document.getElementById('riskVal').placeholder = m==='pct' ? 'Nhập % rủi ro' : 'Nhập số tiền';
+}
+
+function switchSL(m, btn) {
+  slMode = m;
+  document.querySelectorAll('.sltab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));
+  document.getElementById('panel-'+m).classList.add('show');
+}
+
+function switchTab(t, btn) {
+  currentTab = t;
+  document.querySelectorAll('.ntab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+  document.getElementById('tab-'+t).classList.add('show');
+}
+
+function getRiskAmt() {
+  const bal = parseFloat(document.getElementById('balance').value) || 0;
+  const rv  = parseFloat(document.getElementById('riskVal').value) || 0;
+  return riskMode === 'pct' ? bal * rv / 100 : rv;
+}
+
+function getSLPips() {
+  const sym = document.getElementById('symbol').value;
+  const sp  = SPECS[sym] || SPECS.EURUSD;
+  if (slMode === 'price') {
+    const e = parseFloat(document.getElementById('entryPrice').value) || 0;
+    const s = parseFloat(document.getElementById('slPrice').value) || 0;
+    if (!e || !s) return 0;
+    return Math.abs(e - s) / sp.pipSize;
+  } else if (slMode === 'pip') {
+    return parseFloat(document.getElementById('slPips').value) || 0;
+  } else {
+    const atr  = parseFloat(document.getElementById('atrVal').value) || 0;
+    const mult = parseFloat(document.getElementById('atrMult').value) || 1.5;
+    return (atr * mult) / sp.pipSize;
+  }
+}
+
+function fmtMoney(n, cur) {
+  if (!isFinite(n)) return '—';
+  if (cur === 'VND') return n.toLocaleString('vi-VN') + ' ₫';
+  const sym = cur === 'EUR' ? '€' : '$';
+  return sym + n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function fmtNum(n, d=2) { return n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+
+function doCalc() {
+  if (currentTab === 'lot') calcLot();
+  else if (currentTab === 'dd') calcDD();
+  else calcCI();
+}
+
+function calcLot() {
+  const sym     = document.getElementById('symbol').value;
+  const sp      = SPECS[sym] || SPECS.EURUSD;
+  const cur     = document.getElementById('currency').value;
+  const balance = parseFloat(document.getElementById('balance').value) || 0;
+  const riskAmt = getRiskAmt();
+  const slPips  = getSLPips();
+  if (!ratesLoaded) { showToast('⚠ Chưa tải được tỷ giá — nhấn Làm mới'); return; }
+  if (!balance) { showToast('⚠ Nhập giá trị tài khoản'); return; }
+  if (!riskAmt) { showToast('⚠ Nhập mức rủi ro'); return; }
+  if (!slPips)  { showToast('⚠ Nhập khoảng cách Stoploss'); return; }
+
+  const pipValue = getLivePipValue(sym);
+  const lot      = riskAmt / (slPips * pipValue);
+  const notional = lot * sp.contractSize;
+  const margin   = notional / sp.leverage;
+
+  const el = document.getElementById('lotResult');
+  el.style.display = 'block';
+  document.getElementById('resLot').textContent = lot.toFixed(2);
+  document.getElementById('resLotMini').innerHTML = 'Mini: ' + (lot*10).toFixed(1) + '<br>Micro: ' + (lot*100).toFixed(0);
+  document.getElementById('resRisk').textContent    = fmtMoney(riskAmt, cur);
+  document.getElementById('resMargin').textContent  = fmtMoney(margin, cur);
+  document.getElementById('resNotional').textContent= fmtMoney(notional, cur);
+  document.getElementById('resPipVal').textContent  = '$' + pipValue.toFixed(4) + '/lot';
+
+  const ws = [];
+  if (lot < 0.01) ws.push({t:'red', m:'Khối lượng < 0.01 lot — SL quá rộng hoặc vốn quá nhỏ'});
+  const rPct = (riskAmt / balance) * 100;
+  if (rPct > 3) ws.push({t:'amber', m:'Rủi ro ' + rPct.toFixed(1) + '% / lệnh — khuyến nghị dưới 2%'});
+  if (margin > balance * 0.3) ws.push({t:'red', m:'Ký quỹ chiếm ' + ((margin/balance)*100).toFixed(0) + '% tài khoản — cảnh báo Margin Call'});
+  document.getElementById('lotWarns').innerHTML = ws.map(w=>`<div class="warn ${w.t}">⚠ ${w.m}</div>`).join('');
+  el.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function copyLot() {
+  const v = document.getElementById('resLot').textContent;
+  if (navigator.clipboard) navigator.clipboard.writeText(v);
+  showToast('✓ Đã copy ' + v + ' lot');
+}
+
+function calcDD() {
+  const bal    = parseFloat(document.getElementById('ddBalance').value) || 0;
+  const losses = parseInt(document.getElementById('ddLosses').value) || 0;
+  const rPct   = parseFloat(document.getElementById('ddRisk').value) || 0;
+  if (!bal || !losses || !rPct) { showToast('⚠ Nhập đầy đủ thông tin'); return; }
+  let current = bal;
+  const rows = [];
+  for (let i = 1; i <= losses; i++) {
+    const start = current;
+    current = current * (1 - rPct / 100);
+    const totalLossPct = ((bal - current) / bal) * 100;
+    rows.push({i, start, totalLossPct, end: current});
+  }
+  const ddPct = ((bal - current) / bal) * 100;
+  document.getElementById('ddFinalBal').textContent = fmtNum(current);
+  document.getElementById('ddPct').textContent = ddPct.toFixed(2) + '%';
+  document.getElementById('ddTbody').innerHTML = rows.map(r =>
+    `<tr><td>${r.i}</td><td>${fmtNum(r.start)}</td><td class="td-loss">${r.totalLossPct.toFixed(2)}%</td><td>${fmtNum(r.end)}</td></tr>`
+  ).join('');
+  const el = document.getElementById('ddResult');
+  el.style.display = 'block';
+  el.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function calcCI() {
+  const bal    = parseFloat(document.getElementById('ciBalance').value) || 0;
+  const cycles = parseInt(document.getElementById('ciCycles').value) || 0;
+  const rate   = parseFloat(document.getElementById('ciRate').value) || 0;
+  if (!bal || !cycles || !rate) { showToast('⚠ Nhập đầy đủ thông tin'); return; }
+  let current = bal;
+  const rows = [];
+  for (let i = 1; i <= cycles; i++) {
+    const start = current;
+    current = current * (1 + rate / 100);
+    const totalPct = ((current - bal) / bal) * 100;
+    rows.push({i, start, totalPct, end: current});
+  }
+  const totalPct = ((current - bal) / bal) * 100;
+  document.getElementById('ciFinalBal').textContent = fmtNum(current);
+  document.getElementById('ciTotalPct').textContent = totalPct.toFixed(2) + '%';
+  document.getElementById('ciTbody').innerHTML = rows.map(r =>
+    `<tr><td>${r.i}</td><td>${fmtNum(r.start)}</td><td class="td-gain">${r.totalPct.toFixed(2)}%</td><td>${fmtNum(r.end)}</td></tr>`
+  ).join('');
+  const el = document.getElementById('ciResult');
+  el.style.display = 'block';
+  el.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// Init
+fetchRates();
+// Auto refresh mỗi 5 phút
+setInterval(fetchRates, 5 * 60 * 1000);
+</script>
+</body>
+</html>
